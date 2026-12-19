@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photographs, as places</title>
+<meta name="claude:search" content="A walkable 3D exhibition of photographs set inside four imagined stone megastructures: a stupa ringed with pillars, a tower in fog, a stepped pyramid that hides a vast well with a shaft of light, and a floating ring above a glowing light table. Visitors walk with keyboard, mouse or touch, click photographs to view them, turn the hours of the day, and can load their own music to drive the lights. It plays like a game-like virtual museum or an album exhibition.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#ffb46b;--ink:#efe9df;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.5 Archivo,"Noto Sans Devanagari",system-ui,sans-serif;overflow:hidden}
+button,label.btn{font:inherit;color:var(--ink);background:rgba(10,10,10,.55);border:1px solid rgba(239,233,223,.28);border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer;backdrop-filter:blur(6px)}
+button:hover,label.btn:hover{border-color:var(--acc)}
+button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.locked #c{cursor:none}
+#hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}
+.bare #hud,.cine #hud{opacity:0}
+#rail{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:auto;width:max-content;max-width:96vw}
+#rail button{font-size:14px;padding:8px 14px}
+#rail button.on{background:var(--acc);color:#111;border-color:var(--acc)}
+#hourbox{position:absolute;top:76px;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 1px 12px #000}
+#hourT{display:block;font-size:40px;font-weight:600;line-height:1.05;color:var(--acc)}
+#hourN{display:block;font-size:17px}
+#hourbox small{font-size:13px;opacity:.75}
+#cap{position:absolute;left:20px;bottom:20px;font-size:16px;opacity:0;transition:opacity .3s;text-shadow:0 1px 10px #000;max-width:60vw}
+#cap.on{opacity:1}
+#tools{position:absolute;right:16px;bottom:16px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;max-width:70vw}
+#tools button,#tools label{font-size:14px;padding:8px 14px}
+#now{position:absolute;right:20px;top:72px;font-size:13px;opacity:.8;text-shadow:0 1px 8px #000}
+#keys{position:absolute;left:20px;top:72px;font-size:13px;opacity:.72;line-height:1.7;text-shadow:0 1px 8px #000}
+#reticle{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--ink);opacity:0;transition:all .15s}
+.locked #reticle{opacity:.85}
+#reticle.hot{width:18px;height:18px;margin:-9px;background:none;border:2px solid var(--acc)}
+#title{position:fixed;inset:auto 0 22% 0;text-align:center;pointer-events:none;opacity:0;transition:opacity 1.4s;text-shadow:0 2px 24px rgba(0,0,0,.7);padding:0 6vw}
+#title.on{opacity:1}
+#tNum{font-size:20px;color:var(--acc)}
+#tName{font-size:clamp(40px,7vw,92px);font-weight:800;line-height:1.02;margin:.05em 0 .2em;letter-spacing:-.02em}
+#tLine{font-size:17px;max-width:40em;margin:0 auto}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;display:grid;place-items:center;text-align:center;z-index:4}
+#fade.on{opacity:1}
+#fade p{margin:0;font-size:15px;opacity:.75}
+#fadeN{font-size:26px;font-weight:600;opacity:1!important;margin-bottom:6px!important}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.93);display:grid;grid-template-rows:1fr auto;place-items:center;padding:3vh 3vw;z-index:6;gap:12px}
+#lb[hidden]{display:none}
+#lbImg{max-width:94vw;max-height:80vh;object-fit:contain;box-shadow:0 20px 80px #000}
+#lbBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+#lbCap{margin:0 8px;font-size:17px}
+#intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:linear-gradient(90deg,rgba(0,0,0,.88) 0%,rgba(0,0,0,.62) 55%,rgba(0,0,0,.25)),url(p/176.jpg) center/cover;transition:opacity 1s}
+#intro.gone{opacity:0;pointer-events:none}
+.in{max-width:1120px;width:100%}
+.in p.by{font-size:18px;color:var(--acc);margin:0}
+.in h1{font-size:clamp(44px,8vw,104px);line-height:1;margin:.1em 0 .25em;font-weight:800;letter-spacing:-.03em}
+.in .lede{font-size:18px;max-width:34em;margin:0 0 22px}
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 22px;margin:0 0 26px;padding:0;list-style:none;max-width:980px}
+.worlds li{border-top:1px solid rgba(239,233,223,.3);padding-top:8px;font-size:15px}
+.worlds b{display:block;font-size:19px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#go{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600;font-size:18px;padding:12px 26px}
+#go:disabled{opacity:.6}
+.fine{font-size:14px;opacity:.75;margin-top:18px;max-width:46em}
+@media (max-width:700px){#keys{display:none}#rail button{font-size:13px;padding:6px 10px}#hourbox{top:110px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="The exhibition, in 3D"></canvas>
+<div id="hud">
+  <nav id="rail" aria-label="Worlds"></nav>
+  <div id="hourbox" hidden><span id="hourT"></span><span id="hourN"></span><small>Q and E, or scroll, to turn the hours</small></div>
+  <div id="keys">WASD or arrows to walk, Shift to run<br>Drag to look, or click to lock the mouse<br>Click a photograph to open it<br>1–4 worlds · C cinematic camera · H hide all</div>
+  <div id="now"></div>
+  <div id="cap"></div>
+  <div id="tools">
+    <label class="btn">Load DJ sets<input id="sets2" type="file" accept="audio/*" multiple hidden></label>
+    <button id="mute">Sound on</button>
+    <button id="cineB">Cinematic camera</button>
+  </div>
+  <div id="reticle"></div>
+</div>
+<div id="title"><div id="tNum"></div><div id="tName"></div><p id="tLine"></p></div>
+<div id="fade"><div><p id="fadeN"></p><p>Developing <span id="devN">०००</span>%</p></div></div>
+<div id="lb" hidden><img id="lbImg" alt=""><div id="lbBar"><button id="lbP">Previous</button><p id="lbCap"></p><button id="lbN">Next</button><button id="lbX">Close</button></div></div>
+<div id="intro">
+  <div class="in">
+    <p class="by">Sriharsh Ganti</p>
+    <h1>Photographs, as places</h1>
+    <p class="lede">Four worlds, each built for one feeling in the work. Walk them, stand in front of the frames, and let the light change around you.</p>
+    <ul class="worlds">
+      <li><b>०१ A day of light</b>A stupa ringed with pillars. Twenty-four frames, one for each hour.</li>
+      <li><b>०२ Withheld</b>A tower in fog. Faces kept back; you carry the lamp.</li>
+      <li><b>०३ Afterimage</b>A pyramid in a storm, and the well of light inside it.</li>
+      <li><b>०४ Archive</b>A light table under a turning ring. The rest of the roll.</li>
+    </ul>
+    <div class="row">
+      <button id="go" disabled>Loading…</button>
+      <label class="btn">Load DJ sets<input id="sets" type="file" accept="audio/*" multiple hidden></label>
+    </div>
+    <p class="fine">Best with headphones on a computer: WASD to walk, drag to look. On a phone, the left side of the screen walks and the right side looks. One set plays everywhere; load several and each world gets its own, and the lights follow the kick.</p>
+  </div>
+</div>
+<script type="module" src="main.js?v=10"></script>
+</body>
+</html>
